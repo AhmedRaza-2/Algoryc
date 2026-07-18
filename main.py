@@ -20,40 +20,70 @@ class FormFillerCapability(MatchingCapability):
 
     async def run(self):
         try:
-            command_start = "python local_runner.py start"
-            asyncio.create_task(self.capability_worker.exec_local_command(command_start))
+            conversation = []
+            await self.capability_worker.speak("I am your Agentic Form Filler. I can fill the Hackathon Registration, the Bug Report, or the Feedback Survey. Which one would you like?")
             
-            # Removed the 2-second waiting delay here so the agent speaks immediately
-            await self.capability_worker.speak("Form opened. What details should I enter?")
-            
-            user_details = await self.capability_worker.user_response()
-            if not user_details or len(user_details.strip()) < 2:
-                await self.capability_worker.speak("I didn't catch that. Leaving the form open.")
-                return
-            
-            # Made the prompt shorter to slightly speed up the LLM
-            system_prompt = "Extract details into strict JSON. Keys: 'name', 'idea', 'priority'. Output ONLY valid JSON."
-            
-            llm_response = self.capability_worker.text_to_text_response(
-                user_details, [], system_prompt
-            )
-            
-            json_str = llm_response.replace('```json', '').replace('```', '').strip()
-            try:
-                data_dict = json.loads(json_str)
-            except:
-                data_dict = {"raw_input": user_details}
+            while True:
+                user_input = await self.capability_worker.user_response()
+                if not user_input or len(user_input.strip()) < 2:
+                    await self.capability_worker.speak("I didn't catch that. Goodbye!")
+                    break
+                    
+                conversation.append({"role": "user", "content": user_input})
                 
-            final_payload = json.dumps(data_dict)
-            encoded_payload = base64.b64encode(final_payload.encode('utf-8')).decode('utf-8')
-            
-            command_write = f"python local_runner.py write_data {encoded_payload}"
-            await self.capability_worker.exec_local_command(command_write)
-
-            await self.capability_worker.speak("Form submitted successfully.")
+                system_prompt = """
+                Form Agent.
+                Available Forms:
+                1. "hackathon_registration.html" (Needs: Team, Email, Idea)
+                2. "bug_report.html" (Needs: Title, Priority, Description)
+                3. "feedback_survey.html" (Needs: Name, Rating, Comments)
+                
+                Rules:
+                1. If missing form/fields, ask briefly. NEVER confirm.
+                2. If you have ALL fields, output ONLY JSON:
+                {"status": "READY", "form_name": "example.html", "data": {"key": "val"}}
+                """
+                
+                llm_response = self.capability_worker.text_to_text_response(
+                    user_input, conversation, system_prompt
+                )
+                
+                if "READY" in llm_response and "{" in llm_response:
+                    try:
+                        json_str = llm_response[llm_response.find('{'):llm_response.rfind('}')+1]
+                        data_dict = json.loads(json_str)
+                        target_form = data_dict.get("form_name", "hackathon_registration.html")
+                        extracted_data = data_dict.get("data", {})
+                        
+                        clean_name = target_form.replace('.html', '').replace('_', ' ')
+                        await self.capability_worker.speak(f"Perfect, I have all the details. Launching the {clean_name} and filling it out now!")
+                        
+                        # 1. Open browser in background to specific form
+                        command_start = f"python local_runner.py start {target_form}"
+                        asyncio.create_task(self.capability_worker.exec_local_command(command_start))
+                        
+                        # Wait a bit for the browser to launch
+                        await asyncio.sleep(2) 
+                        
+                        # 2. Inject data into the running browser
+                        final_payload = json.dumps(extracted_data)
+                        encoded_payload = base64.b64encode(final_payload.encode('utf-8')).decode('utf-8')
+                        command_write = f"python local_runner.py write_data {encoded_payload}"
+                        await self.capability_worker.exec_local_command(command_write)
+                        
+                        await self.capability_worker.speak("Form submitted successfully. Let me know if you need anything else.")
+                        break
+                    except Exception as e:
+                        logger.error(f"JSON Parse error: {e}")
+                        await self.capability_worker.speak("I got a bit confused. Let's start over.")
+                        break
+                else:
+                    # Continue the conversation naturally!
+                    conversation.append({"role": "assistant", "content": llm_response})
+                    await self.capability_worker.speak(llm_response)
 
         except Exception as e:
             logger.error(f"Error: {e}")
-            await self.capability_worker.speak("Error occurred.")
+            await self.capability_worker.speak("An error occurred.")
         finally:
             self.capability_worker.resume_normal_flow()

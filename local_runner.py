@@ -21,16 +21,16 @@ async def main():
         return
         
     # --- MODE 2: Background Launcher ---
-    # This is the MAGIC fix! It launches the browser in a completely detached
-    # background process so your 'openhome local run' terminal doesn't get frozen!
     if command == "start":
-        # 0x00000008 is DETACHED_PROCESS on Windows
-        subprocess.Popen([sys.executable, "local_runner.py", "start_bg"], creationflags=0x00000008)
-        print("Launched Playwright in background. Bridge is free!")
+        target_form = sys.argv[2] if len(sys.argv) > 2 else "form.html"
+        subprocess.Popen([sys.executable, "local_runner.py", "start_bg", target_form], creationflags=0x00000008)
+        print(f"Launched Playwright in background for {target_form}.")
         return
 
     # --- MODE 3: Background Browser Loop ---
     if command == "start_bg":
+        target_form = sys.argv[2] if len(sys.argv) > 2 else "form.html"
+        
         if os.path.exists("data.json"):
             os.remove("data.json")
             
@@ -39,7 +39,7 @@ async def main():
             context = await browser.new_context()
             page = await context.new_page()
             
-            form_path = os.path.abspath("form.html")
+            form_path = os.path.abspath(target_form)
             await page.goto(f"file:///{form_path}")
             
             while True:
