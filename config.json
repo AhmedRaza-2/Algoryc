@@ -1,0 +1,5 @@
+{
+  "name": "FormFillerDemo",
+  "description": "Fills a local form using voice commands",
+  "type": "Skill"
+}
