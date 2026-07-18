@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bug Report Tracker</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #1e1b4b; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .glass-panel { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(15px); padding: 40px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, 0.1); width: 450px; box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2); }
+        h2 { margin-top: 0; color: #f43f5e; }
+        input, textarea { width: 100%; padding: 12px; margin-bottom: 20px; border-radius: 8px; border: none; background: rgba(255, 255, 255, 0.85); box-sizing: border-box; }
+        button { width: 100%; padding: 14px; border-radius: 8px; border: none; background: #f43f5e; color: white; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:hover { background: #e11d48; }
+    </style>
+</head>
+<body>
+    <div class="glass-panel">
+        <h2>🐞 Bug Report Tracker</h2>
+        <input type="text" id="title" placeholder="Bug Title">
+        <input type="text" id="priority" placeholder="Priority (High, Medium, Low)">
+        <textarea id="description" placeholder="Steps to reproduce the bug..." rows="5"></textarea>
+        <button id="submitBtn">Submit Bug Report</button>
+    </div>
+</body>
+</html>

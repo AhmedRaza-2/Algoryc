@@ -3,77 +3,83 @@ import asyncio
 import json
 import base64
 import os
+import subprocess
 from playwright.async_api import async_playwright
 
 async def main():
-    try:
-        if len(sys.argv) < 2:
-            print("No data provided.")
-            return
-
-        # Decode the Base64 payload
-        encoded_payload = sys.argv[1]
-        decoded_str = base64.b64decode(encoded_payload).decode('utf-8')
-        payload = json.loads(decoded_str)
+    if len(sys.argv) < 2:
+        return
         
-        target_url = payload.get("url", "https://docs.google.com/forms/d/e/1FAIpQLSfpTaMRa3mjpzgvfTu4fNjFOoZhm7XDZwvaq7mNBkpxKP4kDw/viewform?usp=publish-editor")
-        if not target_url.startswith("http"):
-            target_url = "https://" + target_url
-            
-        data = payload.get("data", {})
-        print("Protocol initiated. Navigating to: " + target_url)
+    command = sys.argv[1]
+    
+    # --- MODE 1: Write Data ---
+    if command == "write_data":
+        encoded = sys.argv[2]
+        decoded = base64.b64decode(encoded).decode('utf-8')
+        with open("data.json", "w") as f:
+            f.write(decoded)
+        return
+        
+    # --- MODE 2: Background Launcher ---
+    # This is the MAGIC fix! It launches the browser in a completely detached
+    # background process so your 'openhome local run' terminal doesn't get frozen!
+    if command == "start":
+        # 0x00000008 is DETACHED_PROCESS on Windows
+        subprocess.Popen([sys.executable, "local_runner.py", "start_bg"], creationflags=0x00000008)
+        print("Launched Playwright in background. Bridge is free!")
+        return
 
+    # --- MODE 3: Background Browser Loop ---
+    if command == "start_bg":
+        if os.path.exists("data.json"):
+            os.remove("data.json")
+            
         async with async_playwright() as p:
-            # Launch our own browser agentically!
-            browser = await p.chromium.launch(headless=False, slow_mo=300)
+            browser = await p.chromium.launch(headless=False)
             context = await browser.new_context()
-            
-            # 🔥 MAGIC COOKIE INJECTOR 🔥
-            if os.path.exists("cookies.json"):
-                print("Injecting your saved cookies!")
-                with open("cookies.json", "r") as f:
-                    cookies = json.load(f)
-                await context.add_cookies(cookies)
-            
             page = await context.new_page()
             
-            await page.goto(target_url, timeout=60000)
-            await asyncio.sleep(3)
+            form_path = os.path.abspath("form.html")
+            await page.goto(f"file:///{form_path}")
             
-            # Universal Smart DOM Filler
-            inputs = await page.query_selector_all("input, textarea")
-            for input_el in inputs:
-                id_attr = await input_el.get_attribute("id") or ""
-                name_attr = await input_el.get_attribute("name") or ""
-                placeholder = await input_el.get_attribute("placeholder") or ""
-                
-                target_str = (id_attr + " " + name_attr + " " + placeholder).lower()
-                
-                for key, value in data.items():
-                    if key.lower() in target_str:
-                        print("Matched input for: " + key)
-                        await input_el.fill(str(value))
-                        await asyncio.sleep(0.5)
-                        break 
-            
-            # Submit Clicker
-            buttons = await page.query_selector_all("button, input[type='submit'], div[role='button']")
-            for btn in buttons:
-                text = await btn.inner_text() or await btn.get_attribute("value") or ""
-                id_attr = await btn.get_attribute("id") or ""
-                combined = (text + " " + id_attr).lower()
-                
-                if "submit" in combined or "next" in combined or "search" in combined:
-                    print("Clicking submit.")
-                    await btn.click()
-                    break
+            while True:
+                if os.path.exists("data.json"):
+                    with open("data.json", "r") as f:
+                        try:
+                            data = json.load(f)
+                        except:
+                            data = {}
+                            
+                    inputs = await page.query_selector_all("input, textarea")
+                    for input_el in inputs:
+                        id_attr = await input_el.get_attribute("id") or ""
+                        name_attr = await input_el.get_attribute("name") or ""
+                        placeholder = await input_el.get_attribute("placeholder") or ""
+                        
+                        target_str = (id_attr + " " + name_attr + " " + placeholder).lower()
+                        
+                        for key, value in data.items():
+                            if key.lower() in target_str:
+                                await input_el.fill(str(value))
+                                break 
+                    
+                    buttons = await page.query_selector_all("button, input[type='submit'], div[role='button']")
+                    for btn in buttons:
+                        text = await btn.inner_text() or await btn.get_attribute("value") or ""
+                        id_attr = await btn.get_attribute("id") or ""
+                        combined = (text + " " + id_attr).lower()
+                        
+                        if "submit" in combined or "next" in combined or "search" in combined:
+                            await btn.click()
+                            break
 
-            print("Task finished successfully.")
-            await asyncio.sleep(4)
+                    os.remove("data.json")
+                    break 
+                    
+                await asyncio.sleep(0.1)
+                
+            await asyncio.sleep(5)
             await browser.close()
-            
-    except Exception as e:
-        print("Fatal error in playwright: " + str(e))
 
 if __name__ == "__main__":
     if sys.platform == 'win32':

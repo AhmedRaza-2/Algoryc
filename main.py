@@ -1,6 +1,7 @@
 import logging
 import json
 import base64
+import asyncio
 from src.agent.capability import MatchingCapability
 from src.main import AgentWorker
 from src.agent.capability_worker import CapabilityWorker
@@ -19,49 +20,40 @@ class FormFillerCapability(MatchingCapability):
 
     async def run(self):
         try:
-            await self.capability_worker.speak("I am your Agentic Web Copilot. What details should I fill into the form?")
+            command_start = "python local_runner.py start"
+            asyncio.create_task(self.capability_worker.exec_local_command(command_start))
+            
+            # Removed the 2-second waiting delay here so the agent speaks immediately
+            await self.capability_worker.speak("Form opened. What details should I enter?")
+            
             user_details = await self.capability_worker.user_response()
+            if not user_details or len(user_details.strip()) < 2:
+                await self.capability_worker.speak("I didn't catch that. Leaving the form open.")
+                return
             
-            await self.capability_worker.speak("Processing data...")
-            
-            system_prompt = """
-            Extract all the personal, business, or project details the user provided and output them as a strict JSON dictionary.
-            Keep keys simple like 'name', 'email', 'phone', 'address'.
-            Output ONLY valid JSON and nothing else. No markdown wrapping.
-            """
+            # Made the prompt shorter to slightly speed up the LLM
+            system_prompt = "Extract details into strict JSON. Keys: 'name', 'idea', 'priority'. Output ONLY valid JSON."
             
             llm_response = self.capability_worker.text_to_text_response(
-                user_details,
-                [],
-                system_prompt
+                user_details, [], system_prompt
             )
             
             json_str = llm_response.replace('```json', '').replace('```', '').strip()
-            
             try:
                 data_dict = json.loads(json_str)
             except:
                 data_dict = {"raw_input": user_details}
                 
-            # 🔥 USING THE GOOGLE FORM LINK YOU JUST ADDED 🔥
-            payload = {
-                "url": "https://docs.google.com/forms/d/e/1FAIpQLSfpTaMRa3mjpzgvfTu4fNjFOoZhm7XDZwvaq7mNBkpxKP4kDw/viewform?usp=publish-editor",
-                "data": data_dict
-            }
-            final_payload = json.dumps(payload)
-            
-            # 🔥 BASE64 ENCODE THE PAYLOAD 🔥
-            # Windows command line destroys quotes in JSON strings.
-            # Base64 encoding guarantees the payload safely reaches the laptop perfectly!
+            final_payload = json.dumps(data_dict)
             encoded_payload = base64.b64encode(final_payload.encode('utf-8')).decode('utf-8')
             
-            await self.capability_worker.speak("Data extracted. Launching browser to fill the form autonomously.")
-            
-            command = f"python local_runner.py {encoded_payload}"
-            response = await self.capability_worker.exec_local_command(command)
+            command_write = f"python local_runner.py write_data {encoded_payload}"
+            await self.capability_worker.exec_local_command(command_write)
+
+            await self.capability_worker.speak("Form submitted successfully.")
 
         except Exception as e:
             logger.error(f"Error: {e}")
-            await self.capability_worker.speak("Sorry, something went wrong.")
+            await self.capability_worker.speak("Error occurred.")
         finally:
             self.capability_worker.resume_normal_flow()

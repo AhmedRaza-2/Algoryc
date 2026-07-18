@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hackathon Registration</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0f172a; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .glass-panel { background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(10px); padding: 40px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, 0.2); width: 400px; box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1); }
+        h2 { margin-top: 0; color: #38bdf8; }
+        input, textarea { width: 100%; padding: 10px; margin-bottom: 20px; border-radius: 8px; border: none; background: rgba(255, 255, 255, 0.9); box-sizing: border-box; }
+        button { width: 100%; padding: 12px; border-radius: 8px; border: none; background: #38bdf8; color: white; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:hover { background: #0284c7; }
+    </style>
+</head>
+<body>
+    <div class="glass-panel">
+        <h2>🚀 Hackathon Registration</h2>
+        <input type="text" id="team" placeholder="Team Name">
+        <input type="email" id="email" placeholder="Contact Email">
+        <textarea id="idea" placeholder="Describe your Hackathon Idea" rows="4"></textarea>
+        <button id="submitBtn">Submit Registration</button>
+    </div>
+</body>
+</html>
