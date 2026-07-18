@@ -1,0 +1,63 @@
+Script triggered with args: ['local_runner.py', 'eyJ1cmwiOiAiaHR0cHM6Ly9kb2NzLmdvb2dsZS5jb20vZm9ybXMvZC9lLzFGQUlwUUxTZnBUYU1SYTNtanB6Z3ZmVHU0Zk5qRk9vWmhtN1hEWnd2YXE3bU5Ca3B4S1A0a0R3L3ZpZXdmb3JtP3VzcD1wdWJsaXNoLWVkaXRvciIsICJkYXRhIjoge319']
+Decoded data: {}
+Launching playwright...
+Browser launched. Navigating to https://docs.google.com/forms/d/e/1FAIpQLSfpTaMRa3mjpzgvfTu4fNjFOoZhm7XDZwvaq7mNBkpxKP4kDw/viewform?usp=publish-editor
+Clicking generic submit button.
+FATAL ERROR in Playwright: ElementHandle.click: Element is not attached to the DOM
+Call log:
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is not enabled
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is not enabled
+    - retrying click action
+      - waiting 100ms
+    8 × waiting for element to be visible, enabled and stable
+      - element is not enabled
+    - retrying click action
+      - waiting 500ms
+    - waiting for" https://accounts.google.com/Login?continue=https%3A%2F%2Fdocs.google.com%2Fforms%2Fd%2Fe%2F1FAIpQLSfpTaMRa3mjpzgvfTu4fNjFOoZhm7XDZwvaq7mNBkpxKP4kDw%2Fviewform" navigation to finish...
+    - navigated to "https://accounts.google.com/v3/signin/identifier?continue=https%3A%2F%2Fdocs.google.com%2Fforms%2Fd%2Fe%2F1FAIpQLSfpTaMRa3mjpzgvfTu4fNjFOoZhm7XDZwvaq7mNBkpxKP4kDw%2Fviewform&dsh=S1946507511%3A1784359…"
+    - waiting for element to be visible, enabled and stable
+
+Traceback (most recent call last):
+  File "D:\Coding Projects\algoryc\Algoryc\local_runner.py", line 80, in main
+    await btn.click()
+  File "C:\Users\k.shahzad\AppData\Local\Programs\Python\Python313\Lib\site-packages\playwright\async_api\_generated.py", line 2329, in click
+    await self._impl_obj.click(
+    ...<10 lines>...
+    )
+  File "C:\Users\k.shahzad\AppData\Local\Programs\Python\Python313\Lib\site-packages\playwright\_impl\_element_handle.py", line 143, in click
+    await self._channel.send(
+        "click", self._frame._timeout, locals_to_params(locals())
+    )
+  File "C:\Users\k.shahzad\AppData\Local\Programs\Python\Python313\Lib\site-packages\playwright\_impl\_connection.py", line 69, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+    )
+    ^
+  File "C:\Users\k.shahzad\AppData\Local\Programs\Python\Python313\Lib\site-packages\playwright\_impl\_connection.py", line 559, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.Error: ElementHandle.click: Element is not attached to the DOM
+Call log:
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is not enabled
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is not enabled
+    - retrying click action
+      - waiting 100ms
+    8 × waiting for element to be visible, enabled and stable
+      - element is not enabled
+    - retrying click action
+      - waiting 500ms
+    - waiting for" https://accounts.google.com/Login?continue=https%3A%2F%2Fdocs.google.com%2Fforms%2Fd%2Fe%2F1FAIpQLSfpTaMRa3mjpzgvfTu4fNjFOoZhm7XDZwvaq7mNBkpxKP4kDw%2Fviewform" navigation to finish...
+    - navigated to "https://accounts.google.com/v3/signin/identifier?continue=https%3A%2F%2Fdocs.google.com%2Fforms%2Fd%2Fe%2F1FAIpQLSfpTaMRa3mjpzgvfTu4fNjFOoZhm7XDZwvaq7mNBkpxKP4kDw%2Fviewform&dsh=S1946507511%3A1784359…"
+    - waiting for element to be visible, enabled and stable
+
+
